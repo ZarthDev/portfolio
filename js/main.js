@@ -185,11 +185,66 @@
   }());
 
   /* ---------------------------------------------------------
-     6. BARRAS DE COMPETÊNCIA
+     6. CERTIFICADOS: FILTRO POR ÁREA E "VER TODOS"
+     Cada .cert tem data-area com uma ou mais áreas. Mostra até
+     LIMIT do filtro ativo; o botão libera o resto. Sem JS, a
+     barra e o botão ficam ocultos e todos os cartões aparecem.
      --------------------------------------------------------- */
-  $$('.skillcard li i').forEach(function (bar) {
-    bar.style.setProperty('--lv', (bar.dataset.level || 0) + '%');
-  });
+  (function certFilter() {
+    var bar = $('.certs__filter');
+    var more = $('.certs__more');
+    var cards = $$('.cert[data-area]');
+    if (!bar || !cards.length) return;
+
+    var LIMIT = 6;
+    var current = 'all';
+    var expanded = false;
+    var moreBtn = more && more.querySelector('button');
+
+    function matches(card) {
+      return current === 'all' || card.dataset.area.split(' ').indexOf(current) !== -1;
+    }
+
+    function render() {
+      var shown = 0;
+      var total = 0;
+      cards.forEach(function (card) {
+        if (!matches(card)) { card.hidden = true; return; }
+        total++;
+        card.hidden = !expanded && shown >= LIMIT;
+        if (!card.hidden) {
+          shown++;
+          card.classList.add('is-in'); // já revelado: não esperar o scroll
+        }
+      });
+      if (more) {
+        more.hidden = total <= LIMIT;
+        moreBtn.setAttribute('aria-expanded', String(expanded));
+        moreBtn.textContent = expanded ? 'Mostrar menos' : 'Ver todos os ' + total + ' certificados';
+      }
+    }
+
+    bar.addEventListener('click', function (ev) {
+      var btn = ev.target.closest('button[data-filter]');
+      if (!btn) return;
+      current = btn.dataset.filter;
+      expanded = false;
+      $$('button[data-filter]', bar).forEach(function (b) {
+        b.setAttribute('aria-pressed', String(b === btn));
+      });
+      render();
+    });
+
+    if (moreBtn) {
+      moreBtn.addEventListener('click', function () {
+        expanded = !expanded;
+        render();
+      });
+    }
+
+    bar.hidden = false;
+    render();
+  }());
 
   /* ---------------------------------------------------------
      7. CONTADORES
